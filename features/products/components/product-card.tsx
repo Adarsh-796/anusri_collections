@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { cn } from "@/lib/utils";
+import { formatProductPrice } from "../format-product-price";
 
 export function ProductCard({
   className,
@@ -131,13 +132,6 @@ export function ProductCardFooter({
   );
 }
 
-const rupees = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  maximumFractionDigits: 2,
-  minimumFractionDigits: 0,
-});
-
 type ProductCardPriceProps = Omit<ComponentProps<"p">, "children"> & {
   children: number | string;
   unit?: string;
@@ -157,7 +151,7 @@ export function ProductCardPrice({
         className,
       )}
     >
-      {typeof children === "number" ? rupees.format(children) : children}
+      {formatProductPrice(children)}
       {unit ? (
         <span className="ms-1 text-[0.65em] font-normal text-text-secondary">
           <span aria-hidden="true">/ </span>

@@ -14,6 +14,7 @@ import {
   ProductCardTitle,
 } from "./product-card";
 import { AddToCartButton } from "./add-to-cart-button";
+import { ProductEnquiry } from "./product-enquiry";
 
 export interface BoutiqueProduct {
   id: string;
@@ -75,6 +76,7 @@ export function BoutiqueProductCard({
           title={title}
           className="w-full text-md"
         />
+        <ProductEnquiry title={title} image={image} price={price} priceUnit={priceUnit} />
       </ProductCardContent>
     </ProductCard>
   );

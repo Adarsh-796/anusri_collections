@@ -3,11 +3,13 @@ import type { CatalogProduct } from "../catalog-filters";
 import { AddToCartButton } from "./add-to-cart-button";
 import { ProductCardPrice } from "./product-card";
 import { ProductGallery } from "./product-gallery";
+import { ProductEnquiry } from "./product-enquiry";
+import { whatsAppDraftUrl } from "@/lib/whatsapp";
 
 export function ProductDetails({ product }: { product: CatalogProduct }) {
   const { id, title, image, color, category, material, price, priceUnit } = product;
   const phone = "+918019167233";
-  const enquiry = encodeURIComponent(`I'd like to schedule a video call about ${title}.`);
+  const videoCallUrl = whatsAppDraftUrl(`I'd like to schedule a video call about ${title}.`);
 
   return (
     <main className="mx-auto grid max-w-screen-2xl items-start gap-8 px-gutter py-8 text-espresso md:grid-cols-2 lg:gap-14">
@@ -30,10 +32,11 @@ export function ProductDetails({ product }: { product: CatalogProduct }) {
         </dl>
         <div className="grid gap-2">
           <AddToCartButton productId={id} title={title} className="w-full border border-burgundy bg-transparent uppercase tracking-widest text-burgundy hover:bg-burgundy hover:text-ivory" />
+          <ProductEnquiry title={title} image={image} price={price} priceUnit={priceUnit} />
           <a href={`tel:${phone}`} className="bg-burgundy px-4 py-3 text-center font-semibold text-ivory">Call to order</a>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <a href={`https://wa.me/918019167233?text=${enquiry}`} className="flex items-center gap-3 rounded-lg border border-border p-4">
+          <a href={videoCallUrl} className="flex items-center gap-3 rounded-lg border border-border p-4">
             <Video aria-hidden="true" className="size-5 shrink-0 text-burgundy" />
             <span>Request a video call <small className="block text-text-secondary">Enquire on WhatsApp</small></span>
           </a>
