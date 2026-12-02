@@ -1,71 +1,95 @@
-import { cacheTag } from "next/cache";
-import { fetchWordPressJson } from "./fetch-wordpress-json";
-import { SAREES_ENDPOINT } from "./secrets";
+import "server-only";
+import { MEDIA_ENDPOINT, SAREES_ENDPOINT } from "./secrets";
 
-type ImageId = number | null | false | "";
+const PAGE_SIZE = 20;
 
-export interface WordPressSaree {
+interface WordPressSaree {
   id: number;
   slug: string;
   title: { rendered: string };
-  content: { rendered: string };
-  "saree-categories": number[];
-  colors: number[];
-  acf: {
-    price: number | string;
-    primary_image: ImageId;
-    image_2?: ImageId;
-    image_3?: ImageId;
-    image_4?: ImageId;
+  acf?: {
+    price?: number | string | null;
+    primary_image?: number | null | false | "";
   };
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+interface WordPressMedia {
+  id: number;
+  source_url: string;
+  alt_text: string;
+  media_details?: { sizes?: { medium_large?: { source_url: string } } };
 }
 
-function isRenderedText(value: unknown) {
-  return isRecord(value) && typeof value.rendered === "string";
+export interface Saree {
+  id: number;
+  slug: string;
+  title: string;
+  price: number | null;
+  primaryImage: { id: number; url: string; alt: string } | null;
 }
 
-function isTermList(value: unknown) {
-  return Array.isArray(value) && value.every(Number.isInteger);
+export interface SareesResponse {
+  products: Saree[];
+  page: number;
+  total: number;
+  totalPages: number;
 }
 
-function isImageId(value: unknown) {
-  return value === null || value === false || value === "" || Number.isInteger(value);
-}
-
-function isSaree(value: unknown): value is WordPressSaree {
-  if (!isRecord(value) || !isRecord(value.acf)) return false;
-  const { acf } = value;
-
-  return (
-    Number.isInteger(value.id) &&
-    typeof value.slug === "string" &&
-    isRenderedText(value.title) &&
-    isRenderedText(value.content) &&
-    isTermList(value["saree-categories"]) &&
-    isTermList(value.colors) &&
-    (typeof acf.price === "number" || typeof acf.price === "string") &&
-    isImageId(acf.primary_image) &&
-    [acf.image_2, acf.image_3, acf.image_4].every(
-      (image) => image === undefined || isImageId(image),
-    )
-  );
-}
-
-export async function getSarees(): Promise<WordPressSaree[]> {
-  "use cache";
-  cacheTag("sarees");
+export async function getSarees(page = 1): Promise<SareesResponse> {
+  if (!Number.isSafeInteger(page) || page < 1) {
+    throw new RangeError("Page must be a positive integer");
+  }
 
   const url = new URL(SAREES_ENDPOINT);
-  url.searchParams.set("per_page", "100");
-  url.searchParams.set("_fields", "id,slug,title,content,saree-categories,colors,acf");
-  const sarees = await fetchWordPressJson(url);
+  url.searchParams.set("page", String(page));
+  url.searchParams.set("per_page", String(PAGE_SIZE));
+  url.searchParams.set("_fields", "id,slug,title.rendered,acf.price,acf.primary_image");
 
-  if (!Array.isArray(sarees) || !sarees.every(isSaree)) {
-    throw new Error("Unexpected sarees response from WordPress");
+  const response = await fetch(url, { cache: "no-store" });
+  if (!response.ok) throw new Error(`WordPress sarees request failed (HTTP ${response.status})`);
+
+  const total = Number(response.headers.get("X-WP-Total") ?? NaN);
+  const totalPages = Number(response.headers.get("X-WP-TotalPages") ?? NaN);
+  if (!Number.isSafeInteger(total) || total < 0 || !Number.isSafeInteger(totalPages) || totalPages < 0) {
+    throw new Error("Invalid WordPress pagination headers");
   }
-  return sarees;
+
+  const sarees: WordPressSaree[] = await response.json();
+  const imageIds = new Set<number>();
+  for (const { acf } of sarees) {
+    const id = acf?.primary_image;
+    if (typeof id === "number" && Number.isSafeInteger(id) && id > 0) imageIds.add(id);
+  }
+
+  const images = new Map<number, NonNullable<Saree["primaryImage"]>>();
+  if (imageIds.size > 0) {
+    const mediaUrl = new URL(MEDIA_ENDPOINT);
+    mediaUrl.searchParams.set("include", [...imageIds].join(","));
+    mediaUrl.searchParams.set("per_page", String(PAGE_SIZE));
+    mediaUrl.searchParams.set("_fields", "id,source_url,alt_text,media_details.sizes.medium_large.source_url");
+
+    const mediaResponse = await fetch(mediaUrl, { cache: "no-store" });
+    if (!mediaResponse.ok) throw new Error(`WordPress media request failed (HTTP ${mediaResponse.status})`);
+
+    const media: WordPressMedia[] = await mediaResponse.json();
+    for (const item of media) {
+      const imageUrl = item.media_details?.sizes?.medium_large?.source_url || item.source_url;
+      if (imageUrl) images.set(item.id, { id: item.id, url: imageUrl, alt: item.alt_text ?? "" });
+    }
+  }
+
+  const products = sarees.map(({ id, slug, title, acf }) => {
+    const rawPrice = acf?.price;
+    const price = typeof rawPrice === "string" && rawPrice.trim() ? Number(rawPrice) : rawPrice;
+    const imageId = acf?.primary_image;
+    return {
+      id,
+      slug,
+      title: title.rendered,
+      price: typeof price === "number" && Number.isFinite(price) ? price : null,
+      primaryImage: typeof imageId === "number" ? images.get(imageId) ?? null : null,
+    };
+  });
+
+  return { products, page, total, totalPages };
 }
