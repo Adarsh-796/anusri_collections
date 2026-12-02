@@ -1,0 +1,71 @@
+import { setTimeout as delay } from "node:timers/promises";
+
+const RETRY_DELAY_MS = 500;
+const REQUEST_TIMEOUT_MS = 5_000;
+const RETRYABLE_STATUSES = new Set([408, 500, 502, 503, 504]);
+
+export class WordPressHttpError extends Error {
+  readonly status: number;
+  readonly retryAfter: string | null;
+
+  constructor(status: number, retryAfter: string | null) {
+    super(`WordPress returned HTTP ${status}`);
+    this.name = "WordPressHttpError";
+    this.status = status;
+    this.retryAfter = retryAfter;
+  }
+}
+
+export async function fetchWordPressJson(
+  endpoint: string | URL,
+  options: RequestInit = {},
+): Promise<unknown> {
+  const url = new URL(endpoint);
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new TypeError("WordPress endpoints must use HTTP or HTTPS");
+  }
+
+  const { signal: callerSignal, ...requestOptions } = options;
+  let canRetry =
+    (options.method ?? "GET").toUpperCase() === "GET" && options.body == null;
+
+  while (true) {
+    callerSignal?.throwIfAborted();
+    const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+    const signal = callerSignal
+      ? AbortSignal.any([callerSignal, timeout])
+      : timeout;
+
+    try {
+      const response = await fetch(url, { ...requestOptions, signal });
+
+      if (response.ok) {
+        return await response.json();
+      }
+
+      await response.body?.cancel();
+      const retryAfter = response.headers.get("Retry-After");
+      if (
+        !canRetry ||
+        retryAfter !== null ||
+        !RETRYABLE_STATUSES.has(response.status)
+      ) {
+        throw new WordPressHttpError(response.status, retryAfter);
+      }
+    } catch (error) {
+      callerSignal?.throwIfAborted();
+      const isTransportFailure = error instanceof TypeError || timeout.aborted;
+      if (!canRetry || !isTransportFailure) throw error;
+    }
+
+    canRetry = false;
+    try {
+      await delay(RETRY_DELAY_MS, undefined, {
+        signal: callerSignal ?? undefined,
+      });
+    } catch (error) {
+      callerSignal?.throwIfAborted();
+      throw error;
+    }
+  }
+}
