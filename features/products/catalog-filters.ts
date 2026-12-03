@@ -45,8 +45,6 @@ const midrange = { id: "price:2", label: "₹10,000 to under ₹20,000" };
 
 export const catalogFilters = {
   sarees: [
-    styles("Saree Type", ["Silk Sarees", "Festive Sarees", "Handloom Sarees"]),
-    colorOptions(["Burgundy", "Blush", "Emerald", "Gold"]),
     { title: "Price", options: [midrange, { id: "price:3", label: "₹20,000 and above" }] },
   ],
   dresses: [
