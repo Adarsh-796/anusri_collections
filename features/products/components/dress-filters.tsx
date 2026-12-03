@@ -9,21 +9,26 @@ export async function DressFilters() {
     getColors(),
     getMaterials(),
   ]);
-  const groups: CatalogFilterGroup[] = [
-    {
+  const groups: CatalogFilterGroup[] = [];
+  if (categories.length > 0) {
+    groups.push({
       title: "Dress Type",
       options: categories.map(({ id, name }) => ({ id: `category:${id}`, label: name })),
-    },
-    {
+    });
+  }
+  if (colors.length > 0) {
+    groups.push({
       title: "Color",
       options: colors.map(({ id, name }) => ({ id: `color:${id}`, label: name })),
-    },
-    {
+    });
+  }
+  if (materials.length > 0) {
+    groups.push({
       title: "Material",
       options: materials.map(({ id, name }) => ({ id: `material:${id}`, label: name })),
-    },
-    ...catalogFilters.dresses,
-  ];
+    });
+  }
+  groups.push(...catalogFilters.dresses);
   const fields = <CatalogFilterMenu.Fields groups={groups} />;
 
   return (

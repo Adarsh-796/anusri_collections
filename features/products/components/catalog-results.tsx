@@ -2,8 +2,7 @@ import { cache, type ReactNode } from "react";
 import { redirect } from "next/navigation";
 import type { SearchParams } from "nuqs/server";
 
-import { getSarees } from "@/lib/get-sarees";
-import { WordPressHttpError } from "@/lib/fetch-wordpress-json";
+import { getSarees } from "@/features/sarees/get-sarees";
 import { wordpressProductPageSize } from "@/lib/get-wordpress-product-page";
 import { getCatalogPage, loadCatalogQuery } from "../catalog-query";
 import { productsByCollection, type ProductCollection } from "../products";
@@ -23,13 +22,9 @@ const readCatalogPage = cache(
   ) => {
     const params = await loadCatalogQuery(searchParams);
     if (collection === "sarees") {
-      const result = await getSarees(params.page).catch((error: unknown) => {
-        if (params.page > 1 && error instanceof WordPressHttpError && error.code === "rest_post_invalid_page_number") {
-          return null;
-        }
-        throw error;
-      });
-      if (!result || (params.page > 1 && result.totalPages < params.page)) {
+      const result = await getSarees(params.page);
+      if (!result.success && !result.invalidPage) throw result.error;
+      if (!result.success || (params.page > 1 && result.totalPages < params.page)) {
         const query = new URLSearchParams();
         for (const [name, value] of Object.entries(await searchParams)) {
           if (name === "page" || value === undefined) continue;
@@ -37,7 +32,13 @@ const readCatalogPage = cache(
         }
         redirect(query.size ? `/sarees?${query}` : "/sarees");
       }
-      return { ...result, pageSize: wordpressProductPageSize, products: result.products.map(toSareeProduct) };
+      return {
+        page: params.page,
+        pageSize: wordpressProductPageSize,
+        total: result.total,
+        totalPages: result.totalPages,
+        products: result.result.map(toSareeProduct),
+      };
     }
     return getCatalogPage(productsByCollection[collection], params);
   },
