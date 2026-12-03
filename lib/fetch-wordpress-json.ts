@@ -20,6 +20,14 @@ export async function fetchWordPressJson(
   endpoint: string | URL,
   options: RequestInit = {},
 ): Promise<unknown> {
+  const { data } = await fetchWordPressJsonWithHeaders(endpoint, options);
+  return data;
+}
+
+export async function fetchWordPressJsonWithHeaders(
+  endpoint: string | URL,
+  options: RequestInit = {},
+): Promise<{ data: unknown; headers: Headers }> {
   const url = new URL(endpoint);
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new TypeError("WordPress endpoints must use HTTP or HTTPS");
@@ -40,7 +48,7 @@ export async function fetchWordPressJson(
       const response = await fetch(url, { ...requestOptions, signal });
 
       if (response.ok) {
-        return await response.json();
+        return { data: await response.json(), headers: response.headers };
       }
 
       await response.body?.cancel();
