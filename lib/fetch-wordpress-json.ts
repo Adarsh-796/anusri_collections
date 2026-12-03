@@ -8,7 +8,7 @@ export class WordPressHttpError extends Error {
   readonly status: number;
   readonly retryAfter: string | null;
 
-  constructor(status: number, retryAfter: string | null) {
+  constructor(status: number, retryAfter: string | null, readonly code?: string) {
     super(`WordPress returned HTTP ${status}`);
     this.name = "WordPressHttpError";
     this.status = status;
@@ -51,14 +51,24 @@ export async function fetchWordPressJsonWithHeaders(
         return { data: await response.json(), headers: response.headers };
       }
 
-      await response.body?.cancel();
+      let code: string | undefined;
+      if (response.status === 400 && response.headers.get("content-type")?.includes("application/json")) {
+        try {
+          const body = await response.json();
+          if (typeof body?.code === "string") code = body.code;
+        } catch (error) {
+          if (!(error instanceof SyntaxError)) throw error;
+        }
+      } else {
+        await response.body?.cancel();
+      }
       const retryAfter = response.headers.get("Retry-After");
       if (
         !canRetry ||
         retryAfter !== null ||
         !RETRYABLE_STATUSES.has(response.status)
       ) {
-        throw new WordPressHttpError(response.status, retryAfter);
+        throw new WordPressHttpError(response.status, retryAfter, code);
       }
     } catch (error) {
       callerSignal?.throwIfAborted();

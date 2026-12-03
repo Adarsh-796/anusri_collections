@@ -1,8 +1,10 @@
 import "server-only";
 import { decodeHTMLStrict } from "entities/decode";
+import { fetchWordPressJson, fetchWordPressJsonWithHeaders } from "./fetch-wordpress-json";
 import { MEDIA_ENDPOINT } from "./secrets";
 
-const PAGE_SIZE = 20;
+export const wordpressProductPageSize = 20;
+const productFields = "id,slug,title.rendered,acf.price,acf.primary_image";
 
 interface WordPressProduct {
   id: number;
@@ -43,19 +45,32 @@ export async function getWordPressProductPage(endpoint: string, page: number): P
 
   const url = new URL(endpoint);
   url.searchParams.set("page", String(page));
-  url.searchParams.set("per_page", String(PAGE_SIZE));
-  url.searchParams.set("_fields", "id,slug,title.rendered,acf.price,acf.primary_image");
+  url.searchParams.set("per_page", String(wordpressProductPageSize));
+  url.searchParams.set("_fields", productFields);
 
-  const response = await fetch(url, { cache: "no-store" });
-  if (!response.ok) throw new Error(`WordPress request to ${url.pathname} failed (HTTP ${response.status})`);
-
-  const total = Number(response.headers.get("X-WP-Total") ?? NaN);
-  const totalPages = Number(response.headers.get("X-WP-TotalPages") ?? NaN);
+  const { data, headers } = await fetchWordPressJsonWithHeaders(url, { cache: "no-store" });
+  const total = Number(headers.get("X-WP-Total") ?? NaN);
+  const totalPages = Number(headers.get("X-WP-TotalPages") ?? NaN);
   if (!Number.isSafeInteger(total) || total < 0 || !Number.isSafeInteger(totalPages) || totalPages < 0) {
     throw new Error("Invalid WordPress pagination headers");
   }
 
-  const posts: WordPressProduct[] = await response.json();
+  return { products: await resolveProducts(data), page, total, totalPages };
+}
+
+export async function getWordPressProductBySlug(endpoint: string, slug: string) {
+  const url = new URL(endpoint);
+  url.searchParams.set("slug", slug);
+  url.searchParams.set("per_page", "1");
+  url.searchParams.set("_fields", productFields);
+  const data = await fetchWordPressJson(url, { cache: "no-store" });
+  const [product] = await resolveProducts(data);
+  return product ?? null;
+}
+
+async function resolveProducts(data: unknown): Promise<ProductListing[]> {
+  if (!Array.isArray(data)) throw new Error("Invalid WordPress product response");
+  const posts: WordPressProduct[] = data;
   const imageIds = new Set<number>();
   for (const { acf } of posts) {
     const id = acf?.primary_image;
@@ -66,20 +81,19 @@ export async function getWordPressProductPage(endpoint: string, page: number): P
   if (imageIds.size > 0) {
     const mediaUrl = new URL(MEDIA_ENDPOINT);
     mediaUrl.searchParams.set("include", [...imageIds].join(","));
-    mediaUrl.searchParams.set("per_page", String(PAGE_SIZE));
+    mediaUrl.searchParams.set("per_page", String(imageIds.size));
     mediaUrl.searchParams.set("_fields", "id,source_url,alt_text,media_details.sizes.medium_large.source_url");
 
-    const mediaResponse = await fetch(mediaUrl, { cache: "no-store" });
-    if (!mediaResponse.ok) throw new Error(`WordPress media request failed (HTTP ${mediaResponse.status})`);
-
-    const media: WordPressMedia[] = await mediaResponse.json();
+    const mediaData = await fetchWordPressJson(mediaUrl, { cache: "no-store" });
+    if (!Array.isArray(mediaData)) throw new Error("Invalid WordPress media response");
+    const media: WordPressMedia[] = mediaData;
     for (const item of media) {
       const imageUrl = item.media_details?.sizes?.medium_large?.source_url || item.source_url;
       if (imageUrl) images.set(item.id, { id: item.id, url: imageUrl, alt: item.alt_text ?? "" });
     }
   }
 
-  const products = posts.map(({ id, slug, title, acf }) => {
+  return posts.map(({ id, slug, title, acf }) => {
     const rawPrice = acf?.price;
     const price = typeof rawPrice === "string" && rawPrice.trim() ? Number(rawPrice) : rawPrice;
     const imageId = acf?.primary_image;
@@ -92,5 +106,4 @@ export async function getWordPressProductPage(endpoint: string, page: number): P
     };
   });
 
-  return { products, page, total, totalPages };
 }

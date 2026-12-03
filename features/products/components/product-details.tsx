@@ -1,12 +1,12 @@
 import { ChevronDown, Phone, Video } from "lucide-react";
-import type { CatalogProduct } from "../catalog-filters";
+import type { BoutiqueProduct } from "./boutique-product-card";
 import { AddToCartButton } from "./add-to-cart-button";
 import { ProductCardPrice } from "./product-card";
 import { ProductGallery } from "./product-gallery";
 import { ProductEnquiry } from "./product-enquiry";
 import { whatsAppDraftUrl } from "@/lib/whatsapp";
 
-export function ProductDetails({ product }: { product: CatalogProduct }) {
+export function ProductDetails({ product }: { product: BoutiqueProduct & { material?: string } }) {
   const { id, title, image, color, category, material, price, priceUnit } = product;
   const phone = "+918019167233";
   const videoCallUrl = whatsAppDraftUrl(`I'd like to schedule a video call about ${title}.`);
@@ -23,7 +23,7 @@ export function ProductDetails({ product }: { product: CatalogProduct }) {
         <h1 className="font-heading text-3xl leading-tight sm:text-4xl">{title}</h1>
         <ProductCardPrice unit={priceUnit} className="text-xl">{price}</ProductCardPrice>
         <dl className="flex flex-wrap gap-3 text-sm">
-          {[["Color", color], ["Category", category]].map(([label, value]) => (
+          {[["Color", color], ["Category", category]].map(([label, value]) => value && (
             <div key={label} className="border border-border px-3 py-2">
               <dt className="text-xs text-text-secondary">{label}</dt>
               <dd>{value}</dd>
@@ -31,7 +31,7 @@ export function ProductDetails({ product }: { product: CatalogProduct }) {
           ))}
         </dl>
         <div className="grid gap-2">
-          <AddToCartButton productId={id} title={title} className="w-full border border-burgundy bg-transparent uppercase tracking-widest text-burgundy hover:bg-burgundy hover:text-ivory" />
+          <AddToCartButton product={product} className="w-full border border-burgundy bg-transparent uppercase tracking-widest text-burgundy hover:bg-burgundy hover:text-ivory" />
           <ProductEnquiry title={title} image={image} price={price} priceUnit={priceUnit} />
           <a href={`tel:${phone}`} className="bg-burgundy px-4 py-3 text-center font-semibold text-ivory">Call to order</a>
         </div>
@@ -47,7 +47,7 @@ export function ProductDetails({ product }: { product: CatalogProduct }) {
         </div>
         <div className="divide-y divide-border border border-border">
           {[
-            ["Description", `${title}. Material: ${material}. Color: ${color}.`],
+            ["Description", [title, material && `Material: ${material}`, color && `Color: ${color}`].filter(Boolean).join(". ") + "."],
             ["Shipping", "Contact the boutique for delivery availability, charges, and estimated arrival."],
           ].map(([label, content]) => (
             <details key={label} className="group px-4">

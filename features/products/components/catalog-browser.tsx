@@ -10,7 +10,7 @@ import {
   PaginationItem,
 } from "@/components/ui/pagination";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { catalogPageSize, type CatalogQuery } from "../catalog-query";
+import type { CatalogQuery } from "../catalog-query";
 import { useCatalogControls } from "./use-catalog-controls";
 
 const sortOptions = [
@@ -19,19 +19,23 @@ const sortOptions = [
   { value: "price-desc", label: "Price: high to low" },
 ] satisfies { value: CatalogQuery["sort"]; label: string }[];
 
-interface PageInfo {
-  page: number;
+interface ToolbarProps {
+  title: string;
   total: number;
+  first: number;
+  last: number;
+  sortable: boolean;
 }
 
 export function ToolbarControls({
   title,
   total,
-  page,
-}: PageInfo & { title: string }) {
+  first,
+  last,
+  sortable,
+}: ToolbarProps) {
   const { controls, setControls, pending } = useCatalogControls();
   const sortId = useId();
-  const offset = (page - 1) * catalogPageSize;
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border border-border bg-surface px-3 py-2 sm:px-4">
       <p
@@ -40,10 +44,10 @@ export function ToolbarControls({
         className="text-sm leading-snug font-semibold tabular-nums sm:order-0 sm:w-auto"
       >
         {total
-          ? `Showing ${offset + 1}–${Math.min(offset + catalogPageSize, total)} of ${total} ${title}`
+          ? `Showing ${first}–${last} of ${total} ${title}`
           : `No ${title} available`}
       </p>
-      <div className="ms-0 flex min-w-0 items-center gap-1 text-sm text-text-secondary">
+      {sortable && <div className="ms-0 flex min-w-0 items-center gap-1 text-sm text-text-secondary">
         <label htmlFor={sortId} className="whitespace-nowrap">Sort by</label>
         <Select<CatalogQuery["sort"]>
           items={sortOptions}
@@ -61,15 +65,14 @@ export function ToolbarControls({
             ))}
           </SelectContent>
         </Select>
-      </div>
+      </div>}
     </div>
   );
 }
 
-export function PaginationControls({ total, page }: PageInfo) {
+export function PaginationControls({ pageCount, page }: { pageCount: number; page: number }) {
   const { setControls, pending } = useCatalogControls();
   const navRef = useRef<HTMLElement>(null);
-  const pageCount = Math.ceil(total / catalogPageSize);
   if (pageCount <= 1) return null;
 
   function goToPage(nextPage: number) {

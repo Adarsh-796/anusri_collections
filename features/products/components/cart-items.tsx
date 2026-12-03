@@ -8,11 +8,8 @@ import Link from "next/link";
 import { Minus, Plus, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { changeCartQuantity, useCart } from "../cart";
-import type { CatalogProduct } from "../catalog-filters";
+import { changeCartQuantity, useCart, type CartProduct } from "../cart";
 import { ProductCardPrice } from "./product-card";
-
-type CartProduct = Pick<CatalogProduct, "id" | "title" | "href" | "price" | "priceUnit" | "image" | "category" | "color">;
 
 export function CartTrigger(props: ComponentProps<typeof DrawerTrigger>) {
   return <DrawerTrigger {...props} handle={cartDrawerHandle} />;
@@ -38,9 +35,9 @@ function CartItems({ products }: { products: readonly CartProduct[] }) {
     return <p role="status" className="p-5 text-text-secondary">Loading cart…</p>;
   }
 
-  const lines = products.flatMap((product) => {
-    const quantity = cart.get(product.id);
-    return quantity ? [{ product, quantity }] : [];
+  const lines = Array.from(cart).flatMap(([id, line]) => {
+    const product = line.product ?? products.find((item) => item.id === id);
+    return product ? [{ product, quantity: line.quantity }] : [];
   });
   if (lines.length === 0) {
     return (
@@ -53,7 +50,8 @@ function CartItems({ products }: { products: readonly CartProduct[] }) {
     );
   }
 
-  const subtotal = lines.reduce((total, { product, quantity }) => total + product.price * quantity, 0);
+  const subtotal = lines.reduce<number | null>((total, { product, quantity }) =>
+    total !== null && typeof product.price === "number" ? total + product.price * quantity : null, 0);
 
   return (
     <>
@@ -63,7 +61,7 @@ function CartItems({ products }: { products: readonly CartProduct[] }) {
             <Image src={image} alt="" width={96} height={128} className="row-span-2 aspect-3/4 w-16 rounded-sm object-cover sm:w-24" />
             <div className="min-w-0">
               <DrawerClose nativeButton={false} render={<Link href={href} />} className="font-heading text-lg text-link hover:underline">{title}</DrawerClose>
-              <p className="my-1 text-text-secondary">{category} · {color}</p>
+              <p className="my-1 text-text-secondary">{[category, color].filter(Boolean).join(" · ")}</p>
               <ProductCardPrice unit={priceUnit} className="mt-1 text-base">{price}</ProductCardPrice>
             </div>
             <div className="col-start-2 flex flex-wrap items-center gap-2">
@@ -87,7 +85,7 @@ function CartItems({ products }: { products: readonly CartProduct[] }) {
       </ul>
       <div role="status" className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-4 font-semibold sm:px-6">
         <span>Subtotal</span>
-        <ProductCardPrice className="text-xl">{subtotal}</ProductCardPrice>
+        <ProductCardPrice className="text-xl">{subtotal ?? "Price on request"}</ProductCardPrice>
       </div>
       <a href="tel:+918019167233" className="mx-5 mb-5 bg-burgundy p-3 text-center font-semibold text-ivory">Call to order</a>
     </>

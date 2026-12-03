@@ -1,8 +1,13 @@
 import { cache, type ReactNode } from "react";
+import { redirect } from "next/navigation";
 import type { SearchParams } from "nuqs/server";
 
+import { getSarees } from "@/lib/get-sarees";
+import { WordPressHttpError } from "@/lib/fetch-wordpress-json";
+import { wordpressProductPageSize } from "@/lib/get-wordpress-product-page";
 import { getCatalogPage, loadCatalogQuery } from "../catalog-query";
 import { productsByCollection, type ProductCollection } from "../products";
+import { toSareeProduct } from "../saree-product";
 import { BoutiqueProductCard } from "./boutique-product-card";
 import { PaginationControls, ToolbarControls } from "./catalog-browser";
 
@@ -17,6 +22,23 @@ const readCatalogPage = cache(
     searchParams: Promise<SearchParams>,
   ) => {
     const params = await loadCatalogQuery(searchParams);
+    if (collection === "sarees") {
+      const result = await getSarees(params.page).catch((error: unknown) => {
+        if (params.page > 1 && error instanceof WordPressHttpError && error.code === "rest_post_invalid_page_number") {
+          return null;
+        }
+        throw error;
+      });
+      if (!result || (params.page > 1 && result.totalPages < params.page)) {
+        const query = new URLSearchParams();
+        for (const [name, value] of Object.entries(await searchParams)) {
+          if (name === "page" || value === undefined) continue;
+          for (const item of Array.isArray(value) ? value : [value]) query.append(name, item);
+        }
+        redirect(query.size ? `/sarees?${query}` : "/sarees");
+      }
+      return { ...result, pageSize: wordpressProductPageSize, products: result.products.map(toSareeProduct) };
+    }
     return getCatalogPage(productsByCollection[collection], params);
   },
 );
@@ -37,8 +59,9 @@ function Root({
 }
 
 async function Toolbar({ collection, searchParams }: ResultsProps) {
-  const { total, query } = await readCatalogPage(collection, searchParams);
-  return <ToolbarControls title={collection} total={total} page={query.page} />;
+  const { total, products, page, pageSize } = await readCatalogPage(collection, searchParams);
+  const offset = (page - 1) * pageSize;
+  return <ToolbarControls title={collection} total={total} first={offset + 1} last={offset + products.length} sortable={collection !== "sarees"} />;
 }
 
 async function Grid({ collection, searchParams }: ResultsProps) {
@@ -61,8 +84,8 @@ async function Grid({ collection, searchParams }: ResultsProps) {
 }
 
 async function Pagination({ collection, searchParams }: ResultsProps) {
-  const { total, query } = await readCatalogPage(collection, searchParams);
-  return <PaginationControls total={total} page={query.page} />;
+  const { totalPages, page } = await readCatalogPage(collection, searchParams);
+  return <PaginationControls pageCount={totalPages} page={page} />;
 }
 
 export { Root, Toolbar, Grid, Pagination };

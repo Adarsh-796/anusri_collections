@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  images: {
+    remotePatterns: process.env.WORDPRESS_API_URL
+      ? [new URL("/wp-content/uploads/**", process.env.WORDPRESS_API_URL)]
+      : [],
+  },
   experimental: {
     agentFeedback: true,
   },

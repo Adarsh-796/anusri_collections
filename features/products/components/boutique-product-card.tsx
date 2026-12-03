@@ -19,9 +19,11 @@ import { ProductEnquiry } from "./product-enquiry";
 export interface BoutiqueProduct {
   id: string;
   image: ComponentProps<typeof ProductCardImage>["src"];
+  imageAlt?: string;
   title: string;
-  href: ComponentProps<typeof ProductCardAction>["href"];
+  href: string;
   category: string;
+  color?: string;
   price: number | string;
   priceUnit?: "meter";
 }
@@ -39,7 +41,7 @@ export function BoutiqueProductCard({
   variant = "standard",
   prefetch,
 }: BoutiqueProductCardProps) {
-  const { id, image, title, href, category, price, priceUnit } = product;
+  const { image, imageAlt, title, href, category, price, priceUnit } = product;
   const isFabric = variant === "fabric";
 
   return (
@@ -50,7 +52,7 @@ export function BoutiqueProductCard({
       )}
     >
       <ProductCardMedia className={isFabric ? "aspect-square" : undefined}>
-        <ProductCardImage src={image} alt={title} loading="lazy" sizes="auto" />
+        <ProductCardImage src={image} alt={imageAlt || title} loading="lazy" sizes="auto" />
         <ProductCardAction
           href={href}
           prefetch={prefetch}
@@ -72,8 +74,7 @@ export function BoutiqueProductCard({
           </ProductCardPrice>
         </ProductCardFooter>
         <AddToCartButton
-          productId={id}
-          title={title}
+          product={product}
           className="w-full text-md"
         />
         <ProductEnquiry title={title} image={image} price={price} priceUnit={priceUnit} />

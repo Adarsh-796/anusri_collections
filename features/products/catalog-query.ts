@@ -28,7 +28,8 @@ export function getCatalogPage(products: readonly CatalogProduct[], params: Cata
   const pageCount = Math.ceil(sorted.length / catalogPageSize);
   const page = Math.max(1, Math.min(pageCount, params.page));
   const offset = (page - 1) * catalogPageSize;
-  const query: CatalogQuery = { sort, page };
-
-  return { query, total: sorted.length, products: sorted.slice(offset, offset + catalogPageSize) };
+  return {
+    page, total: sorted.length, totalPages: pageCount, pageSize: catalogPageSize,
+    products: sorted.slice(offset, offset + catalogPageSize),
+  };
 }

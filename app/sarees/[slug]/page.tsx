@@ -1,6 +1,8 @@
-import { notFound } from "next/navigation";
+import { notFound, unstable_rethrow } from "next/navigation";
 import { ProductDetails } from "@/features/products/components/product-details";
 import { boutiqueProducts } from "@/features/products/products";
+import { toSareeProduct } from "@/features/products/saree-product";
+import { getSareeBySlug } from "@/lib/get-sarees";
 
 export function generateStaticParams() {
   return boutiqueProducts.map(({ id }) => ({ slug: id }));
@@ -12,7 +14,13 @@ export default async function SareePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = boutiqueProducts.find(({ id }) => id === slug);
+  const localProduct = boutiqueProducts.find(({ id }) => id === slug);
+  const saree = await getSareeBySlug(slug).catch((error: unknown) => {
+    unstable_rethrow(error);
+    if (!localProduct) throw error;
+    return null;
+  });
+  const product = saree ? toSareeProduct(saree) : localProduct;
   if (!product) notFound();
 
   return <ProductDetails product={product} />;

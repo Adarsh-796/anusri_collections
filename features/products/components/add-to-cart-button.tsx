@@ -6,16 +6,15 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { changeCartQuantity } from "../cart";
 import { cartDrawerHandle } from "../cart-drawer-handle";
+import type { BoutiqueProduct } from "./boutique-product-card";
 
 interface AddToCartButtonProps {
-  productId: string;
-  title: string;
+  product: BoutiqueProduct;
   className?: string;
 }
 
 export function AddToCartButton({
-  productId,
-  title,
+  product,
   className,
 }: AddToCartButtonProps) {
   const [isAdding, setIsAdding] = useState(false);
@@ -26,7 +25,7 @@ export function AddToCartButton({
   function addToCart() {
     if (openTimer.current !== undefined) return;
 
-    const added = changeCartQuantity(productId, "addIfMissing");
+    const added = changeCartQuantity(product.id, "addIfMissing", product);
     if (!added) {
       cartDrawerHandle.open(null);
       return;
@@ -43,7 +42,7 @@ export function AddToCartButton({
   return (
     <Button
       type="button"
-      aria-label={`Add to cart: ${title}`}
+      aria-label={`Add to cart: ${product.title}`}
       aria-haspopup="dialog"
       aria-busy={isAdding}
       aria-disabled={isAdding}
