@@ -1,10 +1,18 @@
 import "server-only";
 import { decodeHTMLStrict } from "entities/decode";
-import { fetchWordPressJson, fetchWordPressJsonWithHeaders } from "./fetch-wordpress-json";
 import { MEDIA_ENDPOINT } from "./secrets";
 
 export const wordpressProductPageSize = 20;
 const productFields = "id,slug,title.rendered,acf.price,acf.primary_image";
+
+async function fetchProductResponse(url: URL) {
+  const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(5000) });
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(`WordPress returned HTTP ${response.status} for ${url.pathname}`);
+  }
+  return response;
+}
 
 interface WordPressProduct {
   id: number;
@@ -48,7 +56,9 @@ export async function getWordPressProductPage(endpoint: string, page: number): P
   url.searchParams.set("per_page", String(wordpressProductPageSize));
   url.searchParams.set("_fields", productFields);
 
-  const { data, headers } = await fetchWordPressJsonWithHeaders(url, { cache: "no-store" });
+  const response = await fetchProductResponse(url);
+  const headers = response.headers;
+  const data: unknown = await response.json();
   const total = Number(headers.get("X-WP-Total") ?? NaN);
   const totalPages = Number(headers.get("X-WP-TotalPages") ?? NaN);
   if (!Number.isSafeInteger(total) || total < 0 || !Number.isSafeInteger(totalPages) || totalPages < 0) {
@@ -63,7 +73,8 @@ export async function getWordPressProductBySlug(endpoint: string, slug: string) 
   url.searchParams.set("slug", slug);
   url.searchParams.set("per_page", "1");
   url.searchParams.set("_fields", productFields);
-  const data = await fetchWordPressJson(url, { cache: "no-store" });
+  const response = await fetchProductResponse(url);
+  const data: unknown = await response.json();
   const [product] = await resolveProducts(data);
   return product ?? null;
 }
@@ -84,7 +95,8 @@ async function resolveProducts(data: unknown): Promise<ProductListing[]> {
     mediaUrl.searchParams.set("per_page", String(imageIds.size));
     mediaUrl.searchParams.set("_fields", "id,source_url,alt_text,media_details.sizes.medium_large.source_url");
 
-    const mediaData = await fetchWordPressJson(mediaUrl, { cache: "no-store" });
+    const response = await fetchProductResponse(mediaUrl);
+    const mediaData: unknown = await response.json();
     if (!Array.isArray(mediaData)) throw new Error("Invalid WordPress media response");
     const media: WordPressMedia[] = mediaData;
     for (const item of media) {
