@@ -1,6 +1,7 @@
 import { decodeHTMLStrict } from "entities/decode";
 import { z } from "zod";
-import { COLORS_ENDPOINT, DRESS_CATEGORIES_ENDPOINT, MATERIALS_ENDPOINT } from "@/lib/secrets";
+import getDressCategories from "@/features/dresses/get-dress-categories";
+import { COLORS_ENDPOINT, MATERIALS_ENDPOINT } from "@/lib/secrets";
 import { catalogFilters, type CatalogFilterGroup } from "../catalog-filters";
 import { CatalogFilters } from "./catalog-filter-controls";
 import * as CatalogFilterMenu from "./catalog-filter-menu";
@@ -35,16 +36,34 @@ async function getDressFilterGroup(endpoint: string, title: string, prefix: stri
 }
 
 export async function DressFilters() {
-  const groups: CatalogFilterGroup[] = [];
-  for (const group of await Promise.all([
-    getDressFilterGroup(DRESS_CATEGORIES_ENDPOINT, "Dress Type", "category"),
+  const [categories, colors, materials] = await Promise.all([
+    getDressCategories(),
     getDressFilterGroup(COLORS_ENDPOINT, "Color", "color"),
     getDressFilterGroup(MATERIALS_ENDPOINT, "Material", "material"),
-  ])) {
-    if (group.options.length) groups.push(group);
+  ]);
+  const groups: CatalogFilterGroup[] = [];
+  if (categories.result.length) {
+    groups.push({
+      title: "Dress Type",
+      options: categories.result.map(({ id, name }) => ({
+        id: `category:${id}`,
+        label: decodeHTMLStrict(name),
+      })),
+    });
   }
+  if (colors.options.length) groups.push(colors);
+  if (materials.options.length) groups.push(materials);
   groups.push(...catalogFilters.dresses);
-  const fields = <CatalogFilterMenu.Fields groups={groups} />;
+  const fields = (
+    <>
+      {!categories.success && (
+        <p className="px-4 py-2 text-sm text-muted-foreground">
+          <strong>Dress Type</strong> — Temporarily unavailable
+        </p>
+      )}
+      <CatalogFilterMenu.Fields groups={groups} />
+    </>
+  );
 
   return (
     <CatalogFilters>
