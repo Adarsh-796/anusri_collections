@@ -19,7 +19,7 @@ export type CatalogProduct = Omit<BoutiqueProduct, "price"> & {
   occasions?: readonly string[];
 };
 
-interface FilterOption {
+export interface FilterOption {
   id: string;
   label: string;
   swatch?: string;
