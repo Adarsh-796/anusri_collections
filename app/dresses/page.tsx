@@ -1,9 +1,7 @@
 import { Suspense } from "react";
 
 import { CatalogResultsSkeleton } from "@/components/skeleton/catalog-results-skeleton";
-import { CollectionFilterFields } from "@/features/products/components/collection-filter-fields";
-import { CatalogFilters } from "@/features/products/components/catalog-filter-controls";
-import * as CatalogFilterMenu from "@/features/products/components/catalog-filter-menu";
+import { DressFilters } from "@/features/products/components/dress-filters";
 import * as CatalogResults from "@/features/products/components/catalog-results";
 import { RelatedCollections } from "@/features/products/components/discover-more-collections";
 import * as ProductCatalog from "@/features/products/components/product-catalog";
@@ -15,14 +13,9 @@ export default function DressesPage({ searchParams }: PageProps<"/dresses">) {
     <ProductCatalog.Root>
       <ProductCatalog.Title>Dresses</ProductCatalog.Title>
       <ProductCatalog.Content>
-        <CatalogFilters>
-          <CatalogFilterMenu.Sidebar>
-            <CollectionFilterFields collection={collection} />
-          </CatalogFilterMenu.Sidebar>
-          <CatalogFilterMenu.Drawer>
-            <CollectionFilterFields collection={collection} />
-          </CatalogFilterMenu.Drawer>
-        </CatalogFilters>
+        <Suspense fallback={<p role="status" className="p-3 text-sm">Loading filters…</p>}>
+          <DressFilters />
+        </Suspense>
         <Suspense fallback={<CatalogResultsSkeleton collection={collection} />}>
           <CatalogResults.Root collection={collection}>
             <CatalogResults.Toolbar collection={collection} searchParams={searchParams} />

@@ -48,8 +48,6 @@ export const catalogFilters = {
     { title: "Price", options: [midrange, { id: "price:3", label: "₹20,000 and above" }] },
   ],
   dresses: [
-    styles("Dress Type", ["Couture Anarkali", "Festive Gown", "Sharara Set", "Cape Ensemble"]),
-    colorOptions(["Burgundy", "Ivory", "Blush", "Royal Blue"]),
     { title: "Price", options: [midrange] },
   ],
   fabrics: [
