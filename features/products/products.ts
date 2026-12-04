@@ -151,4 +151,4 @@ export const productsByCollection = {
   fabrics: fabricProducts,
 };
 
-export type ProductCollection = keyof typeof productsByCollection;
+export type ProductCollection = keyof typeof productsByCollection | "beads";

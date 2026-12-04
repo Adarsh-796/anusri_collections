@@ -4,7 +4,7 @@ import type { BoutiqueProduct } from "./components/boutique-product-card";
 import type { ProductCollection } from "./products";
 
 export function toBoutiqueProduct(product: ProductListing, collection: ProductCollection): BoutiqueProduct {
-  const category = { sarees: "Saree", dresses: "Dress", fabrics: "Fabric" }[collection];
+  const category = { sarees: "Saree", dresses: "Dress", fabrics: "Fabric", beads: "Bead" }[collection];
   return {
     id: `wp:${category.toLowerCase()}:${product.id}`,
     href: collection === "sarees" ? `/sarees/id/${product.id}` : `/${collection}/${product.slug}`,

@@ -8,6 +8,10 @@ import { NavbarLinkGroup } from "./navbar-link-group";
 
 export function NavbarNavigation() {
   const pathname = usePathname();
+  return <NavbarNavigationLinks pathname={pathname} />;
+}
+
+export function NavbarNavigationLinks({ pathname = "" }: { pathname?: string }) {
   return (
     <NavbarLinkGroup
       pathname={pathname}

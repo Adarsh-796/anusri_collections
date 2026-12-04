@@ -57,4 +57,4 @@ export const catalogFilters = {
       ],
     },
   ],
-} satisfies Record<ProductCollection, CatalogFilterGroup[]>;
+} satisfies Record<Exclude<ProductCollection, "beads">, CatalogFilterGroup[]>;

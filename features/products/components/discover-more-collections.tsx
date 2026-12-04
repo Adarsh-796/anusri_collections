@@ -33,7 +33,8 @@ const recommendations = {
   sarees: ["dresses", "fabrics"],
   dresses: ["sarees", "fabrics"],
   fabrics: ["sarees", "dresses"],
-} as const satisfies Record<Collection, readonly [Collection, Collection]>;
+  beads: ["sarees", "dresses"],
+} as const satisfies Record<Collection | "beads", readonly [Collection, Collection]>;
 
 export function DiscoverMoreCollections({
   children: [first, second],
@@ -94,7 +95,7 @@ export function CollectionPreviewCard({ collection }: { collection: Collection }
   );
 }
 
-export function RelatedCollections({ current }: { current: Collection }) {
+export function RelatedCollections({ current }: { current: keyof typeof recommendations }) {
   const [first, second] = recommendations[current];
 
   return (

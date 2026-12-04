@@ -5,6 +5,7 @@ import type { SearchParams } from "nuqs/server";
 import { getSarees } from "@/features/sarees/get-sarees";
 import { getFabrics } from "@/features/fabrics/get-fabrics";
 import { getDresses } from "@/features/dresses/get-dresses";
+import { getBeads } from "@/features/beads/get-beads";
 import { wordpressProductPageSize } from "@/lib/get-wordpress-product-page";
 import { loadCatalogQuery } from "../catalog-query";
 import type { ProductCollection } from "../products";
@@ -23,7 +24,7 @@ const readCatalogPage = cache(
     searchParams: Promise<SearchParams>,
   ) => {
     const params = await loadCatalogQuery(searchParams);
-    const fetchPage = { sarees: getSarees, dresses: getDresses, fabrics: getFabrics }[collection];
+    const fetchPage = { sarees: getSarees, dresses: getDresses, fabrics: getFabrics, beads: getBeads }[collection];
     const result = await fetchPage(params.page, params.sort);
     if (!result.success && !result.invalidPage) throw result.error;
     if (!result.success || (params.page > 1 && result.totalPages < params.page)) {
