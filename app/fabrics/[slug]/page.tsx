@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { toBoutiqueProduct } from "@/features/products/wordpress-product";
-import { getWordPressProductBySlug } from "@/lib/get-wordpress-product-page";
+import { getProductDetailBySlug } from "@/lib/get-wordpress-product-detail";
 import { FABRICS_ENDPOINT } from "@/lib/secrets";
 import { ProductDetails } from "@/features/products/components/product-details";
 import { fabricProducts } from "@/features/products/products";
@@ -15,11 +15,11 @@ export default async function FabricPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const fabric = await getWordPressProductBySlug(FABRICS_ENDPOINT, slug);
+  const fabric = await getProductDetailBySlug(FABRICS_ENDPOINT, slug);
   const product = fabric
     ? toBoutiqueProduct(fabric, "fabrics")
     : fabricProducts.find(({ id }) => id === slug);
   if (!product) notFound();
 
-  return <ProductDetails product={product} />;
+  return <ProductDetails product={product} gallery={fabric?.gallery ?? []} />;
 }
