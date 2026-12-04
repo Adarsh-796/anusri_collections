@@ -30,10 +30,6 @@ export interface CatalogFilterGroup {
   options: readonly FilterOption[];
 }
 
-function styles(title: string, labels: string[]): CatalogFilterGroup {
-  return { title, options: labels.map(label => ({ id: "style:" + label, label })) };
-}
-
 function colorOptions(labels: (keyof typeof colors)[]): CatalogFilterGroup {
   return {
     title: "Color",
@@ -51,7 +47,6 @@ export const catalogFilters = {
     { title: "Price", options: [midrange] },
   ],
   fabrics: [
-    styles("Textile Type", ["Pure Brocade Silk", "Raw Silk", "Organza Silk", "Hand Embroidered Net"]),
     colorOptions(["Burgundy", "Gold", "Ivory", "Plum"]),
     {
       title: "Price per meter",
