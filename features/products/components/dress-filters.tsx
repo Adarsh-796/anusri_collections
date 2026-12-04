@@ -50,19 +50,18 @@ export async function DressFilters() {
     getDressFilterGroup(COLORS_ENDPOINT, "Color", "color"),
     getDressFilterGroup(MATERIALS_ENDPOINT, "Material", "material"),
   ]);
-  const groups: CatalogFilterGroup[] = [];
-  if (categories.result.length) {
-    groups.push({
+  const groups: CatalogFilterGroup[] = [
+    ...(categories.result.length ? [{
       title: "Dress Type",
       options: categories.result.map(({ id, name }) => ({
         id: `category:${id}`,
-        label: decodeHTMLStrict(name),
+        label: name,
       })),
-    });
-  }
-  if (colors.options.length) groups.push(colors);
-  if (materials.options.length) groups.push(materials);
-  groups.push(...catalogFilters.dresses);
+    }] : []),
+    ...(colors.options.length ? [colors] : []),
+    ...(materials.options.length ? [materials] : []),
+    ...catalogFilters.dresses,
+  ];
   const fields = (
     <>
       {!categories.success && (

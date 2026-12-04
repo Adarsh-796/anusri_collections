@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { SlidersHorizontal, X } from "lucide-react";
+import { X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -13,11 +13,12 @@ import {
   DrawerTrigger,
 } from "@/components/ui/drawer";
 
+import { FilterTitle } from "./filter-title";
 import { ClearButton } from "./catalog-filter-clear-button";
 import { useFilterMenu } from "@/contexts/filter-context/filter-menu-context";
 
 export function CatalogFilterDrawer({ children }: { children: ReactNode }) {
-  const { selected, onClear } = useFilterMenu();
+  const { selected } = useFilterMenu();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
@@ -38,13 +39,12 @@ export function CatalogFilterDrawer({ children }: { children: ReactNode }) {
       onOpenChange={setDrawerOpen}
     >
       <DrawerTrigger className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-button border border-border px-3 text-sm font-semibold text-link focus-visible:outline-2 focus-visible:outline-ring lg:hidden">
-        <SlidersHorizontal aria-hidden="true" className="size-4" />
-        Filters{selected.length > 0 ? ` (${selected.length})` : ""}
+        <FilterTitle />{selected.length > 0 ? ` (${selected.length})` : ""}
       </DrawerTrigger>
       <DrawerContent className="h-dvh bg-surface font-body data-[swipe-axis=x]:[--drawer-content-width:100%] data-[swipe-axis=x]:sm:[--drawer-content-width:22rem] motion-reduce:transition-none">
         <DrawerHeader className="flex-row items-center justify-between gap-3 border-b border-border px-4 py-2">
           <DrawerTitle className="flex items-center gap-2 font-body text-base font-semibold">
-            <SlidersHorizontal aria-hidden="true" className="size-4" /> Filters
+            <FilterTitle />
           </DrawerTitle>
           <div className="flex items-center gap-2">
             <ClearButton />
@@ -59,16 +59,7 @@ export function CatalogFilterDrawer({ children }: { children: ReactNode }) {
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {children}
         </div>
-        <div className="grid shrink-0 grid-cols-[1fr_1.45fr] gap-2 border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11"
-            disabled={!onClear}
-            onClick={onClear}
-          >
-            Reset
-          </Button>
+        <div className="grid shrink-0 border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <Button
             type="button"
             className="min-h-11"

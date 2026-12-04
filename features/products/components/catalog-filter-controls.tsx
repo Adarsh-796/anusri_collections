@@ -12,13 +12,7 @@ const filterParam = parseAsNativeArrayOf(parseAsString).withOptions({
 
 export function CatalogFilters({ children }: { children: ReactNode }) {
   return (
-    <Suspense
-      fallback={
-        <FilterMenuProvider selected={[]}>
-          {children}
-        </FilterMenuProvider>
-      }
-    >
+    <Suspense fallback={<p role="status" className="p-3 text-sm">Loading filters…</p>}>
       <UrlFilterMenu>{children}</UrlFilterMenu>
     </Suspense>
   );

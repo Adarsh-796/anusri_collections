@@ -1,10 +1,11 @@
+import { decodeHTMLStrict } from "entities/decode";
 import { MATERIALS_ENDPOINT } from "@/lib/secrets";
 import { z } from "zod";
 
 const MaterialsSchema = z.array(
   z.object({
     id: z.number(),
-    name: z.string(),
+    name: z.string().transform(name => decodeHTMLStrict(name)),
     slug: z.string(),
     count: z.number(),
   }),

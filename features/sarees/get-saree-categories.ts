@@ -1,12 +1,13 @@
 import "server-only";
 
+import { decodeHTMLStrict } from "entities/decode";
 import z from "zod";
 import { SAREE_CATEGORIES_ENDPOINT } from "@/lib/secrets";
 
 const SareeCategoriesSchema = z.array(
   z.object({
     id: z.number(),
-    name: z.string(),
+    name: z.string().transform(name => decodeHTMLStrict(name)),
     slug: z.string(),
     count: z.number(),
   }),
@@ -27,7 +28,7 @@ export default async function getSareeCategories() {
 
     const data: unknown = await resp.json();
     return { success: true, result: SareeCategoriesSchema.parse(data) };
-  } catch (error) {
+  } catch {
     return { success: false, result: [] };
   }
 }

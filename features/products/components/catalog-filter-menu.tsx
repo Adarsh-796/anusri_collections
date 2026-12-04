@@ -1,15 +1,11 @@
 import type { ReactNode } from "react";
-import { SlidersHorizontal } from "lucide-react";
+import { FilterTitle } from "./filter-title";
 
 import { ClearButton } from "./catalog-filter-clear-button";
 import { CatalogFilterFields } from "./catalog-filter-fields";
 import { CatalogFilterDrawer } from "./catalog-filter-drawer";
 
-function CatalogFilterMenuSidebar({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export function Sidebar({ children }: { children: ReactNode }) {
   return (
     <aside
       aria-label="Filters"
@@ -17,8 +13,7 @@ function CatalogFilterMenuSidebar({
     >
       <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-1">
         <h2 className="flex items-center gap-2 font-body text-sm font-semibold">
-          <SlidersHorizontal aria-hidden="true" className="size-4" />
-          Filters
+          <FilterTitle />
         </h2>
         <ClearButton />
       </div>
@@ -28,7 +23,6 @@ function CatalogFilterMenuSidebar({
 }
 
 export {
-  CatalogFilterMenuSidebar as Sidebar,
   CatalogFilterFields as Fields,
   CatalogFilterDrawer as Drawer,
 };

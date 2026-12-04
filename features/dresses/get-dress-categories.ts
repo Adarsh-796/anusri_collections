@@ -1,12 +1,13 @@
 import "server-only";
 
+import { decodeHTMLStrict } from "entities/decode";
 import { DRESS_CATEGORIES_ENDPOINT } from "@/lib/secrets";
 import z from "zod";
 
 export const DressCategoriesSchema = z.array(
   z.object({
     id: z.number(),
-    name: z.string(),
+    name: z.string().transform(name => decodeHTMLStrict(name)),
     slug: z.string(),
     count: z.number(),
   }),

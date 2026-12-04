@@ -3,9 +3,9 @@
 import { createContext, use } from "react";
 
 export interface FilterMenuState {
-  selected: readonly string[];
-  onToggle?: (id: string) => void;
-  onClear?: () => void;
+  selected: string[];
+  onToggle: (id: string) => void;
+  onClear: () => void;
 }
 
 export const FilterMenuContext = createContext<FilterMenuState | null>(null);

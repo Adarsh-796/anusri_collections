@@ -1,12 +1,13 @@
 import "server-only";
 
+import { decodeHTMLStrict } from "entities/decode";
 import z from "zod";
 import { COLORS_ENDPOINT } from "@/lib/secrets";
 
 const ColorsSchema = z.array(
   z.object({
     id: z.number(),
-    name: z.string(),
+    name: z.string().transform(name => decodeHTMLStrict(name)),
     slug: z.string(),
     count: z.number(),
     acf: z.object({
@@ -30,7 +31,7 @@ export default async function getColors() {
 
     const data: unknown = await resp.json();
     return { success: true, result: ColorsSchema.parse(data) };
-  } catch (error) {
+  } catch {
     return { success: false, result: [] };
   }
 }

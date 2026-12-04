@@ -1,4 +1,3 @@
-import { decodeHTMLStrict } from "entities/decode";
 import getColors from "@/features/sarees/get-colors";
 import getSareeCategories from "@/features/sarees/get-saree-categories";
 import { catalogFilters, type CatalogFilterGroup } from "../catalog-filters";
@@ -18,29 +17,24 @@ export async function SareeFilters() {
     { result: categories, success: categorySuccess },
     { result: colors, success: colorSuccess },
   ] = await Promise.all([getSareeCategories(), getColors()]);
-  const groups: CatalogFilterGroup[] = [];
-
-  if (categorySuccess && categories.length > 0) {
-    groups.push({
+  const groups: CatalogFilterGroup[] = [
+    ...(categories.length > 0 ? [{
       title: "Saree Type",
       options: categories.map(({ id, name }) => ({
         id: `category:${id}`,
-        label: decodeHTMLStrict(name),
+        label: name,
       })),
-    });
-  }
-
-  if (colorSuccess && colors.length > 0) {
-    groups.push({
+    }] : []),
+    ...(colors.length > 0 ? [{
       title: "Color",
       options: colors.map(({ id, name, acf }) => ({
         id: `color:${id}`,
-        label: decodeHTMLStrict(name),
+        label: name,
         swatch: acf.hex_code,
       })),
-    });
-  }
-  groups.push(...catalogFilters.sarees);
+    }] : []),
+    ...catalogFilters.sarees,
+  ];
   const fields = (
     <>
       {!categorySuccess && <UnavailableFilter title="Saree Type" />}
