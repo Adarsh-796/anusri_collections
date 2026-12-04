@@ -7,7 +7,7 @@ export function toBoutiqueProduct(product: ProductListing, collection: ProductCo
   const category = { sarees: "Saree", dresses: "Dress", fabrics: "Fabric" }[collection];
   return {
     id: `wp:${category.toLowerCase()}:${product.id}`,
-    href: `/${collection}/${product.slug}`,
+    href: collection === "sarees" ? `/sarees/id/${product.id}` : `/${collection}/${product.slug}`,
     title: product.title,
     category,
     priceUnit: collection === "fabrics" ? "meter" : undefined,

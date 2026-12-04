@@ -2,23 +2,22 @@ import { ChevronDown, Phone, Video } from "lucide-react";
 import type { BoutiqueProduct } from "./boutique-product-card";
 import { AddToCartButton } from "./add-to-cart-button";
 import { ProductCardPrice } from "./product-card";
-import { ProductGallery } from "./product-gallery";
+import { ProductGallery, type GalleryImage } from "./product-gallery";
 import { ProductEnquiry } from "./product-enquiry";
 import { whatsAppDraftUrl } from "@/lib/whatsapp";
 
-export function ProductDetails({ product }: { product: BoutiqueProduct & { material?: string } }) {
+export function ProductDetails({ product, gallery }: {
+  product: BoutiqueProduct & { material?: string };
+  gallery?: GalleryImage[];
+}) {
   const { id, title, image, color, category, material, price, priceUnit } = product;
   const phone = "+918019167233";
   const videoCallUrl = whatsAppDraftUrl(`I'd like to schedule a video call about ${title}.`);
+  const images = gallery ?? ["overview", "pattern", "texture", "finish"].map(id => ({ id, src: image }));
 
   return (
     <main className="mx-auto grid max-w-screen-2xl items-start gap-8 px-gutter py-8 text-espresso md:grid-cols-2 lg:gap-14">
-      <ProductGallery key={id} title={title} images={[
-        { id: "overview", src: image },
-        { id: "pattern", src: image },
-        { id: "texture", src: image },
-        { id: "finish", src: image },
-      ]} />
+      <ProductGallery key={id} title={title} images={images.length ? images : [{ id: "overview", src: image }]} />
       <section className="min-w-0 space-y-6">
         <h1 className="font-heading text-3xl leading-tight sm:text-4xl">{title}</h1>
         <ProductCardPrice unit={priceUnit} className="text-xl">{price}</ProductCardPrice>

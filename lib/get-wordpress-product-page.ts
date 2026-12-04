@@ -14,7 +14,7 @@ async function fetchProductResponse(url: URL) {
   return response;
 }
 
-interface WordPressProduct {
+export interface WordPressProduct {
   id: number;
   slug: string;
   title: { rendered: string };
@@ -79,7 +79,7 @@ export async function getWordPressProductBySlug(endpoint: string, slug: string) 
   return product ?? null;
 }
 
-async function resolveProducts(data: unknown): Promise<ProductListing[]> {
+export async function resolveProducts(data: unknown): Promise<ProductListing[]> {
   if (!Array.isArray(data)) throw new Error("Invalid WordPress product response");
   const posts: WordPressProduct[] = data;
   const imageIds = new Set<number>();
@@ -88,6 +88,11 @@ async function resolveProducts(data: unknown): Promise<ProductListing[]> {
     if (typeof id === "number" && Number.isSafeInteger(id) && id > 0) imageIds.add(id);
   }
 
+  const images = await getProductImages(imageIds);
+  return posts.map(post => toProductListing(post, images));
+}
+
+export async function getProductImages(imageIds: Set<number>) {
   const images = new Map<number, NonNullable<ProductListing["primaryImage"]>>();
   if (imageIds.size > 0) {
     const mediaUrl = new URL(MEDIA_ENDPOINT);
@@ -105,7 +110,10 @@ async function resolveProducts(data: unknown): Promise<ProductListing[]> {
     }
   }
 
-  return posts.map(({ id, slug, title, acf }) => {
+  return images;
+}
+
+export function toProductListing({ id, slug, title, acf }: WordPressProduct, images: Map<number, NonNullable<ProductListing["primaryImage"]>>) {
     const rawPrice = acf?.price;
     const price = typeof rawPrice === "string" && rawPrice.trim() ? Number(rawPrice) : rawPrice;
     const imageId = acf?.primary_image;
@@ -116,6 +124,4 @@ async function resolveProducts(data: unknown): Promise<ProductListing[]> {
       price: typeof price === "number" && Number.isFinite(price) ? price : null,
       primaryImage: typeof imageId === "number" ? images.get(imageId) ?? null : null,
     };
-  });
-
 }

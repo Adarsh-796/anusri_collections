@@ -23,5 +23,5 @@ export default async function SareePage({
   const product = saree ? toBoutiqueProduct(saree, "sarees") : localProduct;
   if (!product) notFound();
 
-  return <ProductDetails product={product} />;
+  return <ProductDetails product={product} gallery={saree?.gallery} />;
 }
