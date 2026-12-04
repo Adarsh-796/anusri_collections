@@ -4,14 +4,12 @@ import { Check, ChevronDown } from "lucide-react";
 import type { CatalogFilterGroup } from "../catalog-filters";
 import { useFilterMenu } from "@/contexts/filter-context/filter-menu-context";
 
-const DEFAULT_OPEN_GROUPS = 3;
-
 export function CatalogFilterFields({ groups }: { groups: CatalogFilterGroup[] }) {
   const { selected, onToggle } = useFilterMenu();
   return (
     <div className="divide-y divide-border/70 px-4">
-      {groups.map(({ title, options }, index) => (
-        <details key={title} open={index < DEFAULT_OPEN_GROUPS} className="group py-1">
+      {groups.map(({ title, options }) => (
+        <details key={title} className="group py-1">
           <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 rounded-sm text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
             {title}
             <ChevronDown
