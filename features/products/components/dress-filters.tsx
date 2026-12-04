@@ -6,9 +6,15 @@ import { catalogFilters, type CatalogFilterGroup } from "../catalog-filters";
 import { CatalogFilters } from "./catalog-filter-controls";
 import * as CatalogFilterMenu from "./catalog-filter-menu";
 
-const termsSchema = z.array(z.object({ id: z.number().int().positive(), name: z.string() }));
+const termsSchema = z.array(
+  z.object({ id: z.number().int().positive(), name: z.string() }),
+);
 
-async function getDressFilterGroup(endpoint: string, title: string, prefix: string): Promise<CatalogFilterGroup> {
+async function getDressFilterGroup(
+  endpoint: string,
+  title: string,
+  prefix: string,
+): Promise<CatalogFilterGroup> {
   const url = new URL(endpoint);
   url.searchParams.set("per_page", "100");
   url.searchParams.set("_fields", "id,name");
@@ -16,7 +22,10 @@ async function getDressFilterGroup(endpoint: string, title: string, prefix: stri
   let pages = 1;
   for (let page = 1; page <= pages; page++) {
     url.searchParams.set("page", String(page));
-    const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(5000) });
+    const response = await fetch(url, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+    });
     if (!response.ok) {
       await response.body?.cancel();
       throw new Error(`${title} request failed: ${response.status}`);

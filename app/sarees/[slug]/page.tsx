@@ -1,7 +1,7 @@
 import { notFound, unstable_rethrow } from "next/navigation";
 import { ProductDetails } from "@/features/products/components/product-details";
 import { boutiqueProducts } from "@/features/products/products";
-import { toSareeProduct } from "@/features/products/saree-product";
+import { toBoutiqueProduct } from "@/features/products/wordpress-product";
 import { getSareeBySlug } from "@/lib/get-sarees";
 
 export function generateStaticParams() {
@@ -20,7 +20,7 @@ export default async function SareePage({
     if (!localProduct) throw error;
     return null;
   });
-  const product = saree ? toSareeProduct(saree) : localProduct;
+  const product = saree ? toBoutiqueProduct(saree, "sarees") : localProduct;
   if (!product) notFound();
 
   return <ProductDetails product={product} />;

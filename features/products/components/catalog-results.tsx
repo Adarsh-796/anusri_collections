@@ -3,10 +3,11 @@ import { redirect } from "next/navigation";
 import type { SearchParams } from "nuqs/server";
 
 import { getSarees } from "@/features/sarees/get-sarees";
+import { getDresses } from "@/features/dresses/get-dresses";
 import { wordpressProductPageSize } from "@/lib/get-wordpress-product-page";
 import { getCatalogPage, loadCatalogQuery } from "../catalog-query";
 import { productsByCollection, type ProductCollection } from "../products";
-import { toSareeProduct } from "../saree-product";
+import { toBoutiqueProduct } from "../wordpress-product";
 import { BoutiqueProductCard } from "./boutique-product-card";
 import { PaginationControls, ToolbarControls } from "./catalog-browser";
 
@@ -21,8 +22,10 @@ const readCatalogPage = cache(
     searchParams: Promise<SearchParams>,
   ) => {
     const params = await loadCatalogQuery(searchParams);
-    if (collection === "sarees") {
-      const result = await getSarees(params.page);
+    if (collection === "sarees" || collection === "dresses") {
+      const result = collection === "dresses"
+        ? await getDresses(params.page, params.sort)
+        : await getSarees(params.page);
       if (!result.success && !result.invalidPage) throw result.error;
       if (!result.success || (params.page > 1 && result.totalPages < params.page)) {
         const query = new URLSearchParams();
@@ -30,14 +33,14 @@ const readCatalogPage = cache(
           if (name === "page" || value === undefined) continue;
           for (const item of Array.isArray(value) ? value : [value]) query.append(name, item);
         }
-        redirect(query.size ? `/sarees?${query}` : "/sarees");
+        redirect(query.size ? `/${collection}?${query}` : `/${collection}`);
       }
       return {
         page: params.page,
         pageSize: wordpressProductPageSize,
         total: result.total,
         totalPages: result.totalPages,
-        products: result.result.map(toSareeProduct),
+        products: result.result.map(product => toBoutiqueProduct(product, collection)),
       };
     }
     return getCatalogPage(productsByCollection[collection], params);
