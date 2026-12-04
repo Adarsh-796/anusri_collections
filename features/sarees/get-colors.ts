@@ -23,14 +23,25 @@ export default async function getColors() {
     url.searchParams.set("per_page", "100");
     url.searchParams.set("_fields", "id,name,slug,count,acf");
 
-    const resp = await fetch(url);
-
-    if (!resp.ok) {
-      throw new Error(`Colors request failed: ${resp.status}`);
+    const colors: z.infer<typeof ColorsSchema> = [];
+    let totalPages = 1;
+    for (let page = 1; page <= totalPages; page++) {
+      url.searchParams.set("page", String(page));
+      const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw new Error(`Colors request failed: ${response.status}`);
+      }
+      if (page === 1) {
+        const header = response.headers.get("X-WP-TotalPages");
+        if (!header || !/^\d+$/.test(header) || !Number.isSafeInteger(Number(header))) {
+          throw new Error("Invalid pagination for colors");
+        }
+        totalPages = Number(header);
+      }
+      colors.push(...ColorsSchema.parse(await response.json()));
     }
-
-    const data: unknown = await resp.json();
-    return { success: true, result: ColorsSchema.parse(data) };
+    return { success: true, result: colors };
   } catch {
     return { success: false, result: [] };
   }

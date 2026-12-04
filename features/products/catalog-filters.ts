@@ -1,21 +1,11 @@
 import type { BoutiqueProduct } from "./components/boutique-product-grid";
 import type { ProductCollection } from "./products";
 
-const colors = {
-  Burgundy: "#701b34",
-  Blush: "#c68287",
-  Emerald: "#255e46",
-  Gold: "#bc8c40",
-  Ivory: "#f1e4cc",
-  "Royal Blue": "#293e83",
-  Plum: "#633447",
-};
-
 export type CatalogProduct = Omit<BoutiqueProduct, "price"> & {
   price: number;
   style?: string;
   material: string;
-  color: keyof typeof colors;
+  color: string;
   occasions?: readonly string[];
 };
 
@@ -30,13 +20,6 @@ export interface CatalogFilterGroup {
   options: readonly FilterOption[];
 }
 
-function colorOptions(labels: (keyof typeof colors)[]): CatalogFilterGroup {
-  return {
-    title: "Color",
-    options: labels.map(label => ({ id: "color:" + label, label, swatch: colors[label] })),
-  };
-}
-
 const midrange = { id: "price:2", label: "₹10,000 to under ₹20,000" };
 
 export const catalogFilters = {
@@ -47,7 +30,6 @@ export const catalogFilters = {
     { title: "Price", options: [midrange] },
   ],
   fabrics: [
-    colorOptions(["Burgundy", "Gold", "Ivory", "Plum"]),
     {
       title: "Price per meter",
       options: [

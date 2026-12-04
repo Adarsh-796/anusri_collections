@@ -1,14 +1,8 @@
 "use client";
 
 import { Suspense, type ReactNode } from "react";
-import { parseAsNativeArrayOf, parseAsString, useQueryState } from "nuqs";
+import { useCatalogControls } from "./use-catalog-controls";
 import { FilterMenuProvider } from "@/contexts/filter-context/filter-menu-provider";
-
-const filterParam = parseAsNativeArrayOf(parseAsString).withOptions({
-  history: "push",
-  shallow: true,
-  scroll: false,
-});
 
 export function CatalogFilters({ children }: { children: ReactNode }) {
   return (
@@ -19,14 +13,14 @@ export function CatalogFilters({ children }: { children: ReactNode }) {
 }
 
 function UrlFilterMenu({ children }: { children: ReactNode }) {
-  const [selected, setSelected] = useQueryState("filter", filterParam);
+  const { controls: { filter: selected }, setControls } = useCatalogControls();
 
   function toggleFilter(id: string) {
-    void setSelected((current) => {
+    void setControls(({ filter: current }) => {
       const next = current.includes(id)
         ? current.filter((option) => option !== id)
         : [...current, id];
-      return next.length ? next : null;
+      return { filter: next.length ? next : null, page: 1 };
     });
   }
 
@@ -34,7 +28,7 @@ function UrlFilterMenu({ children }: { children: ReactNode }) {
     <FilterMenuProvider
       selected={selected}
       onToggle={toggleFilter}
-      onClear={() => void setSelected(null)}
+      onClear={() => void setControls({ filter: null, page: 1 })}
     >
       {children}
     </FilterMenuProvider>

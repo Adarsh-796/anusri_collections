@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import type { SearchParams } from "nuqs/server";
 
 import { getSarees } from "@/features/sarees/get-sarees";
+import getColors from "@/features/sarees/get-colors";
 import { getFabrics } from "@/features/fabrics/get-fabrics";
 import { getDresses } from "@/features/dresses/get-dresses";
 import { getBeads } from "@/features/beads/get-beads";
@@ -18,21 +19,50 @@ interface ResultsProps {
   searchParams: Promise<SearchParams>;
 }
 
+function toQueryString(params: SearchParams) {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(params)) {
+    if (value === undefined) continue;
+    for (const item of Array.isArray(value) ? value : [value]) query.append(name, item);
+  }
+  return query;
+}
+
+async function redirectLegacyFabricColors(filters: string[], searchParams: Promise<SearchParams>) {
+  const isLegacyColor = (filter: string) => filter.startsWith("color:") && !/^color:\d+$/.test(filter);
+  if (!filters.some(isLegacyColor)) return;
+
+  const colors = await getColors();
+  if (!colors.success) throw new Error("Couldn't resolve saved fabric colors.");
+  const ids = new Map(colors.result.map(({ name, id }) => [name.toLowerCase(), id]));
+  const canonical = new Set<string>();
+  for (const filter of filters) {
+    if (isLegacyColor(filter)) {
+      const id = ids.get(filter.slice("color:".length).toLowerCase());
+      if (id !== undefined) canonical.add(`color:${id}`);
+    } else {
+      canonical.add(filter);
+    }
+  }
+  const query = toQueryString(await searchParams);
+  query.delete("filter");
+  for (const filter of canonical) query.append("filter", filter);
+  redirect(query.size ? `/fabrics?${query}` : "/fabrics");
+}
+
 const readCatalogPage = cache(
   async (
     collection: ProductCollection,
     searchParams: Promise<SearchParams>,
   ) => {
     const params = await loadCatalogQuery(searchParams);
+    if (collection === "fabrics") await redirectLegacyFabricColors(params.filter, searchParams);
     const fetchPage = { sarees: getSarees, dresses: getDresses, fabrics: getFabrics, beads: getBeads }[collection];
-    const result = await fetchPage(params.page, params.sort);
+    const result = await fetchPage(params.page, params.sort, params.filter);
     if (!result.success && !result.invalidPage) throw result.error;
     if (!result.success || (params.page > 1 && result.totalPages < params.page)) {
-      const query = new URLSearchParams();
-      for (const [name, value] of Object.entries(await searchParams)) {
-        if (name === "page" || value === undefined) continue;
-        for (const item of Array.isArray(value) ? value : [value]) query.append(name, item);
-      }
+      const query = toQueryString(await searchParams);
+      query.delete("page");
       redirect(query.size ? `/${collection}?${query}` : `/${collection}`);
     }
     return {

@@ -1,6 +1,8 @@
 import {
   createLoader,
   createParser,
+  parseAsNativeArrayOf,
+  parseAsString,
   parseAsStringLiteral,
   type inferParserType,
 } from "nuqs/server";
@@ -8,6 +10,7 @@ import type { CatalogProduct } from "./catalog-filters";
 
 export const catalogPageSize = 12;
 export const catalogParsers = {
+  filter: parseAsNativeArrayOf(parseAsString),
   sort: parseAsStringLiteral(["newest", "price-asc", "price-desc"] as const).withDefault("newest"),
   page: createParser({
     parse(value) {
