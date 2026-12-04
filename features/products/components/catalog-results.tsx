@@ -3,10 +3,11 @@ import { redirect } from "next/navigation";
 import type { SearchParams } from "nuqs/server";
 
 import { getSarees } from "@/features/sarees/get-sarees";
+import { getFabrics } from "@/features/fabrics/get-fabrics";
 import { getDresses } from "@/features/dresses/get-dresses";
 import { wordpressProductPageSize } from "@/lib/get-wordpress-product-page";
-import { getCatalogPage, loadCatalogQuery } from "../catalog-query";
-import { productsByCollection, type ProductCollection } from "../products";
+import { loadCatalogQuery } from "../catalog-query";
+import type { ProductCollection } from "../products";
 import { toBoutiqueProduct } from "../wordpress-product";
 import { BoutiqueProductCard } from "./boutique-product-card";
 import { PaginationControls, ToolbarControls } from "./catalog-browser";
@@ -22,28 +23,24 @@ const readCatalogPage = cache(
     searchParams: Promise<SearchParams>,
   ) => {
     const params = await loadCatalogQuery(searchParams);
-    if (collection === "sarees" || collection === "dresses") {
-      const result = collection === "dresses"
-        ? await getDresses(params.page, params.sort)
-        : await getSarees(params.page);
-      if (!result.success && !result.invalidPage) throw result.error;
-      if (!result.success || (params.page > 1 && result.totalPages < params.page)) {
-        const query = new URLSearchParams();
-        for (const [name, value] of Object.entries(await searchParams)) {
-          if (name === "page" || value === undefined) continue;
-          for (const item of Array.isArray(value) ? value : [value]) query.append(name, item);
-        }
-        redirect(query.size ? `/${collection}?${query}` : `/${collection}`);
+    const fetchPage = { sarees: getSarees, dresses: getDresses, fabrics: getFabrics }[collection];
+    const result = await fetchPage(params.page, params.sort);
+    if (!result.success && !result.invalidPage) throw result.error;
+    if (!result.success || (params.page > 1 && result.totalPages < params.page)) {
+      const query = new URLSearchParams();
+      for (const [name, value] of Object.entries(await searchParams)) {
+        if (name === "page" || value === undefined) continue;
+        for (const item of Array.isArray(value) ? value : [value]) query.append(name, item);
       }
-      return {
-        page: params.page,
-        pageSize: wordpressProductPageSize,
-        total: result.total,
-        totalPages: result.totalPages,
-        products: result.result.map(product => toBoutiqueProduct(product, collection)),
-      };
+      redirect(query.size ? `/${collection}?${query}` : `/${collection}`);
     }
-    return getCatalogPage(productsByCollection[collection], params);
+    return {
+      page: params.page,
+      pageSize: wordpressProductPageSize,
+      total: result.total,
+      totalPages: result.totalPages,
+      products: result.result.map(product => toBoutiqueProduct(product, collection)),
+    };
   },
 );
 
