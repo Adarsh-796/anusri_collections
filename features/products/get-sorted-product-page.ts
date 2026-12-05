@@ -1,4 +1,5 @@
 import "server-only";
+import { fetchWordPressPages } from "@/lib/fetch-wordpress-pages";
 import { decodeHTMLStrict } from "entities/decode";
 import { cacheLife } from "next/cache";
 import { z } from "zod";
@@ -62,18 +63,11 @@ async function fetchPriceIndex(endpoint: string) {
   url.searchParams.set("order", "asc");
   url.searchParams.set("_fields", "id,date_gmt,acf.price");
 
-  const index: { id: number; published: string; price: number | null }[] = [];
-  let pages = 1;
-  for (let page = 1; page <= pages; page++) {
-    url.searchParams.set("page", String(page));
-    const response = await fetch(url, { cache: "no-store" });
-    if (!response.ok) throw new Error(`Price index request failed: ${response.status}`);
-    if (page === 1) pages = paginationCount(response.headers, "X-WP-TotalPages");
-    for (const { id, date_gmt, acf } of priceIndexSchema.parse(await response.json())) {
-      index.push({ id, published: date_gmt, price: acf?.price ?? null });
-    }
-  }
-  return index;
+  const posts = await fetchWordPressPages(url, data => priceIndexSchema.parse(data), {
+    label: "Price index",
+    cache: "no-store",
+  });
+  return posts.map(({ id, date_gmt, acf }) => ({ id, published: date_gmt, price: acf?.price ?? null }));
 }
 
 export async function getSortedProductPage(endpoint: string, page: number, sort: CatalogQuery["sort"], selection?: {
