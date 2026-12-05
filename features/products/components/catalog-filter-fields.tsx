@@ -6,6 +6,7 @@ import { useFilterMenu } from "@/contexts/filter-context/filter-menu-context";
 
 export function CatalogFilterFields({ groups }: { groups: CatalogFilterGroup[] }) {
   const { selected, onToggle } = useFilterMenu();
+  const selectedIds = new Set(selected);
   return (
     <div className="divide-y divide-border/70 px-4">
       {groups.map(({ title, options }) => (
@@ -19,7 +20,7 @@ export function CatalogFilterFields({ groups }: { groups: CatalogFilterGroup[] }
           </summary>
           <div role="group" aria-label={title} className="flex flex-wrap pb-2">
             {options.map(({ id, label, swatch }) => {
-              const checked = selected.includes(id);
+              const checked = selectedIds.has(id);
               return swatch ? (
                 <button
                   key={id}
