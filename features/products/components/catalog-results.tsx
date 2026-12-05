@@ -1,4 +1,4 @@
-import { cache, type ReactNode } from "react";
+import { cache, Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
 import type { SearchParams } from "nuqs/server";
 
@@ -12,11 +12,27 @@ import { loadCatalogQuery } from "../catalog-query";
 import type { ProductCollection } from "../products";
 import { toBoutiqueProduct } from "../wordpress-product";
 import { BoutiqueProductCard } from "./boutique-product-card";
+import { CatalogResultsSkeleton } from "@/components/skeleton/catalog-results-skeleton";
+import { CatalogResultsErrorBoundary } from "./catalog-results-error-boundary";
 import { PaginationControls, ToolbarControls } from "./catalog-browser";
 
 interface ResultsProps {
   collection: ProductCollection;
   searchParams: Promise<SearchParams>;
+}
+
+export function CatalogResults(props: ResultsProps) {
+  return (
+    <Suspense fallback={<CatalogResultsSkeleton collection={props.collection} />}>
+      <CatalogResultsErrorBoundary collection={props.collection}>
+        <Root collection={props.collection}>
+          <Toolbar {...props} />
+          <Grid {...props} />
+          <Pagination {...props} />
+        </Root>
+      </CatalogResultsErrorBoundary>
+    </Suspense>
+  );
 }
 
 function toQueryString(params: SearchParams) {
