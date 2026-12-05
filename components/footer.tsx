@@ -4,7 +4,6 @@ import { CartTrigger } from "@/features/products/components/cart-items";
 
 const quickLinks = [
   { label: "Home", href: "/" },
-  { label: "About Us", href: "/about" },
   { label: "Contact Us", href: "/contact" },
 ];
 
